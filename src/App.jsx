@@ -158,28 +158,50 @@ export default function App() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Smooth scroll-reveal observer (retains revealed state so content never vanishes)
+  // Smooth scroll-reveal observer (unobserves once revealed for zero overhead)
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add("is-revealed");
+            observer.unobserve(entry.target);
           }
         });
       },
       {
         root: null,
-        rootMargin: "0px 0px 60px 0px",
-        threshold: 0.02,
+        rootMargin: "0px 0px -30px 0px",
+        threshold: 0.08,
       }
     );
 
-    const elements = document.querySelectorAll(".reveal-item, .reveal-group");
+    const elements = document.querySelectorAll(
+      ".reveal-item:not(.is-revealed), .reveal-group:not(.is-revealed)"
+    );
     elements.forEach((el) => observer.observe(el));
 
     return () => observer.disconnect();
   }, [projectsList, certsList, isExpanded, isCertsExpanded]);
+
+  // Timeline node directional reveal observer
+  useEffect(() => {
+    const nodeObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            nodeObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { root: null, rootMargin: "0px 0px -60px 0px", threshold: 0.12 }
+    );
+    document.querySelectorAll(".timeline-node:not(.is-revealed)").forEach((el) =>
+      nodeObserver.observe(el)
+    );
+    return () => nodeObserver.disconnect();
+  }, []);
 
   const scrollToSection = (id) => {
     setMobileMenuOpen(false);

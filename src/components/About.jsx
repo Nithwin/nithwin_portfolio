@@ -148,7 +148,7 @@ export default function About() {
               <div className="timeline-track-glow" id="timeline-progress-bar"></div>
             </div>
 
-            <div className="timeline-node">
+            <div className="timeline-node" data-timeline-idx="0">
               <div className="timeline-marker">
                 <span className="marker-core"></span>
                 <span className="marker-ring"></span>
@@ -165,7 +165,7 @@ export default function About() {
               </div>
             </div>
 
-            <div className="timeline-node">
+            <div className="timeline-node" data-timeline-idx="1">
               <div className="timeline-marker">
                 <span className="marker-core"></span>
                 <span className="marker-ring"></span>
@@ -182,7 +182,7 @@ export default function About() {
               </div>
             </div>
 
-            <div className="timeline-node">
+            <div className="timeline-node" data-timeline-idx="2">
               <div className="timeline-marker">
                 <span className="marker-core"></span>
                 <span className="marker-ring"></span>

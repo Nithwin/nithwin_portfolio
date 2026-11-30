@@ -172,6 +172,50 @@ export default function Projects({
     };
   }, [sliderIndex, isExpanded, projectsList, isMobile, theme, viewportRef]);
 
+  // ── Scroll-velocity skew on the projects track ────────────────────────────
+  // As user scrolls through the section, the whole track slightly skews in the
+  // direction of movement (velocity-driven), creating a cinematic inertia feel
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const section = document.getElementById("work");
+    // Skew applied to the viewport wrapper (track already has translateX inline)
+    const viewport = section ? section.querySelector(".projects-viewport") : null;
+    if (!viewport) return;
+
+    let prevY = window.scrollY;
+    let currentSkew = 0;
+    let skewRafId = null;
+
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    const updateSkew = () => {
+      const newY = window.scrollY;
+      const vel = newY - prevY;
+      prevY = newY;
+
+      // Velocity-driven skewY — projects "lean" into scroll direction
+      const targetSkew = Math.min(4, Math.max(-4, vel * -0.14));
+      currentSkew = lerp(currentSkew, targetSkew, 0.12);
+
+      const rect = section ? section.getBoundingClientRect() : null;
+      if (rect && rect.top < window.innerHeight && rect.bottom > 0 && !isExpanded) {
+        viewport.style.transform = `skewY(${currentSkew.toFixed(3)}deg)`;
+      } else {
+        viewport.style.transform = "";
+      }
+
+      skewRafId = requestAnimationFrame(updateSkew);
+    };
+
+    skewRafId = requestAnimationFrame(updateSkew);
+    return () => {
+      if (skewRafId) cancelAnimationFrame(skewRafId);
+      if (viewport) viewport.style.transform = "";
+    };
+  }, [isExpanded]);
+
   return (
     <section className="section-block" id="work">
       <div className="section-header-row reveal-item">

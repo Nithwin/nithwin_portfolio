@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { useSlider } from "../hooks/useSlider";
 
 export default function Certifications({
@@ -8,6 +8,8 @@ export default function Certifications({
   isCertsExpanded,
   setIsCertsExpanded,
 }) {
+  const coverflowRafRef = useRef(null);
+
   const {
     viewportRef,
     gap,
@@ -25,6 +27,70 @@ export default function Certifications({
     isExpanded: isCertsExpanded,
     setIsExpanded: setIsCertsExpanded,
   });
+
+  // ── Coverflow 3D depth parallax ───────────────────────────────────────────
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (isCertsExpanded) return;
+
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const lerpState = {}; // per-card smoothed values
+
+    let rafId = null;
+    const animate = () => {
+      const cards = viewport.querySelectorAll(".cert-card");
+      if (!cards.length) { rafId = requestAnimationFrame(animate); return; }
+
+      const vpRect = viewport.getBoundingClientRect();
+      const vpCx = vpRect.left + vpRect.width / 2;
+
+      cards.forEach((card, i) => {
+        const rect = card.getBoundingClientRect();
+        const cardCx = rect.left + rect.width / 2;
+        const offset = cardCx - vpCx; // positive = right of center, negative = left
+
+        // Normalize: how far from center in card-widths
+        const norm = Math.max(-1.6, Math.min(1.6, offset / (rect.width + 16)));
+
+        // Target values
+        const tRotY = norm * 14; // ±14deg
+        const tTz   = -Math.abs(norm) * 50; // depth: center cards closer
+        const tScale = 1 - Math.abs(norm) * 0.08;
+        const tOp   = 1 - Math.abs(norm) * 0.28;
+
+        if (!lerpState[i]) lerpState[i] = { rY: 0, tz: 0, sc: 1, op: 1 };
+        const s = lerpState[i];
+        s.rY = lerp(s.rY, tRotY, 0.14);
+        s.tz = lerp(s.tz, tTz, 0.14);
+        s.sc = lerp(s.sc, tScale, 0.14);
+        s.op = lerp(s.op, tOp, 0.14);
+
+        card.style.transform = `perspective(1200px) rotateY(${s.rY.toFixed(2)}deg) translateZ(${s.tz.toFixed(1)}px) scale(${s.sc.toFixed(3)})`;
+        card.style.opacity = s.op.toFixed(3);
+        card.style.zIndex = Math.round((1 - Math.abs(norm)) * 10).toString();
+      });
+
+      rafId = requestAnimationFrame(animate);
+    };
+
+    rafId = requestAnimationFrame(animate);
+    coverflowRafRef.current = rafId;
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      // Reset transforms on cleanup
+      const cards = viewport ? viewport.querySelectorAll(".cert-card") : [];
+      cards.forEach((card) => {
+        card.style.transform = "";
+        card.style.opacity = "";
+        card.style.zIndex = "";
+      });
+    };
+  }, [certSliderIndex, isCertsExpanded, viewportRef, certsList]);
 
   return (
     <section className="section-block" id="certs">

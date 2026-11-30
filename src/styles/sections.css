@@ -7,6 +7,25 @@
       border-bottom: 1px solid var(--border);
     }
 
+    /* ── Hero scroll-out parallax (text fades + rises as user dives into sculpture) */
+    @supports (animation-timeline: scroll()) {
+      @media (prefers-reduced-motion: no-preference) {
+        .hero-section {
+          view-timeline-name: --hero-view;
+          view-timeline-axis: block;
+        }
+        .hero-grid > div:first-child {
+          animation: heroScrollOut linear both;
+          animation-timeline: --hero-view;
+          animation-range: exit 0% exit 55%;
+        }
+        @keyframes heroScrollOut {
+          from { opacity: 1; transform: translateY(0) scale(1); }
+          to   { opacity: 0; transform: translateY(-28px) scale(0.96); }
+        }
+      }
+    }
+
     .hero-grid {
       width: 100%;
       display: grid;
@@ -345,6 +364,43 @@
       transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
     }
 
+    /* ── Manga directional entrance: each card enters from its own direction ── */
+    @media (prefers-reduced-motion: no-preference) {
+      /* Card 0: slides in from the right */
+      .timeline-node[data-timeline-idx="0"] .timeline-card {
+        opacity: 0;
+        transform: translateX(52px) translateY(8px);
+        transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                    border-color 0.25s ease,
+                    box-shadow 0.25s ease;
+      }
+      /* Card 1: slides in from the bottom-left diagonal */
+      .timeline-node[data-timeline-idx="1"] .timeline-card {
+        opacity: 0;
+        transform: translateX(-48px) translateY(24px);
+        transition: opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.12s,
+                    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.12s,
+                    border-color 0.25s ease,
+                    box-shadow 0.25s ease;
+      }
+      /* Card 2: scales up with 3D tilt — depth approach */
+      .timeline-node[data-timeline-idx="2"] .timeline-card {
+        opacity: 0;
+        transform: perspective(900px) rotateX(14deg) scale(0.9) translateY(28px);
+        transform-origin: center bottom;
+        transition: opacity 0.82s cubic-bezier(0.22, 1, 0.36, 1) 0.22s,
+                    transform 0.82s cubic-bezier(0.22, 1, 0.36, 1) 0.22s,
+                    border-color 0.25s ease,
+                    box-shadow 0.25s ease;
+      }
+      /* Revealed state: all cards settle flat */
+      .timeline-node.is-revealed .timeline-card {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
     .timeline-node:hover .timeline-card,
     .timeline-node.active .timeline-card {
       border-color: var(--accent);
@@ -352,14 +408,20 @@
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
     }
 
+    /* Keep revealed cards hoverable even after their entrance */
+    .timeline-node.is-revealed:hover .timeline-card,
+    .timeline-node.is-revealed.active .timeline-card {
+      transform: translateX(4px) !important;
+    }
+
     [data-theme="light"] .timeline-node.active .timeline-card {
-      border-color: var(--border-strong);
-      box-shadow: 0 8px 24px rgba(70, 50, 20, 0.08);
+      border-color: #B5A98A;
+      box-shadow: 0 8px 24px rgba(70, 50, 20, 0.1);
     }
 
     [data-theme="light"] .timeline-node:hover .timeline-card {
-      border-color: rgba(0, 56, 255, 0.45);
-      box-shadow: 0 10px 28px rgba(70, 50, 20, 0.1);
+      border-color: #9A8F77;
+      box-shadow: 0 10px 28px rgba(70, 50, 20, 0.13);
     }
 
     .timeline-meta {
@@ -621,6 +683,37 @@
       box-shadow: var(--card-shadow);
       min-width: 0;
       max-width: 100%;
+    }
+
+    /* ── 3D deck unfold: cards flip in from opposite rotateY perspectives ── */
+    @media (prefers-reduced-motion: no-preference) {
+      .floating-skills-card {
+        opacity: 0;
+        transform: perspective(1200px) rotateY(-12deg) translateY(32px);
+        transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+        transform-origin: left center;
+        will-change: transform, opacity;
+      }
+      .github-stats-card {
+        opacity: 0;
+        transform: perspective(1200px) rotateY(12deg) translateY(32px);
+        transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
+                    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+        transform-origin: right center;
+        will-change: transform, opacity;
+      }
+      /* Revealed: unfold flat like a physical card being laid down */
+      .skills-and-github-grid.is-revealed .floating-skills-card,
+      .is-revealed.floating-skills-card {
+        opacity: 1;
+        transform: perspective(1200px) rotateY(0deg) translateY(0);
+      }
+      .skills-and-github-grid.is-revealed .github-stats-card,
+      .is-revealed.github-stats-card {
+        opacity: 1;
+        transform: perspective(1200px) rotateY(0deg) translateY(0);
+      }
     }
 
     .skills-and-github-grid > *,
@@ -933,14 +1026,16 @@
     }
 
     /* ==========================================================================
-       11. MONUMENTAL AWWWARDS-GRADE FOOTER
+       11. MONUMENTAL AWWWARDS-GRADE FOOTER (WITH CURTAIN REVEAL MECHANIC)
        ========================================================================== */
     .monumental-footer {
       border-top: 1px solid var(--border-strong);
       background-color: var(--bg-card);
       padding: 88px 0 44px;
-      position: relative;
-      z-index: 2;
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      width: 100%;
     }
 
     .footer-columns {

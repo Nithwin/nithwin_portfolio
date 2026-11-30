@@ -4,6 +4,9 @@
     .certs-viewport {
       overflow: hidden;
       width: 100%;
+      /* Perspective for coverflow effect */
+      perspective: 1200px;
+      perspective-origin: 50% 50%;
     }
 
     .certs-track {
@@ -24,16 +27,17 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-                  border-color 0.35s ease,
+      /* JS controls 3D transform; CSS handles hover states */
+      transition: border-color 0.35s ease,
                   box-shadow 0.4s ease;
       position: relative;
       height: 100%;
       box-shadow: var(--card-shadow);
+      backface-visibility: hidden;
+      will-change: transform, opacity;
     }
 
     .cert-card:hover {
-      transform: translateY(-5px);
       border-color: var(--accent);
       box-shadow: 0 16px 36px var(--accent-glow);
     }
@@ -175,6 +179,13 @@
     /* ==========================================================================
        CONTACT / CONNECT WITH ME SECTION
        ========================================================================== */
+    #contact {
+      position: relative;
+      z-index: 3;
+      background-color: var(--bg);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+    }
+
     .contact-grid {
       display: grid;
       grid-template-columns: 1fr 1.35fr;
@@ -474,7 +485,10 @@
       justify-content: center;
       padding: 32px;
     }
-    #case-modal.open { display: flex; }
+    #case-modal.open {
+      display: flex;
+      animation: modalBackdropIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
     .case-dialog {
       width: 100%;
       max-width: 920px;
@@ -484,6 +498,30 @@
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
       padding: 36px;
+      animation: modalDialogIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes modalBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes modalDialogIn {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 18px, 0) scale(0.975);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #case-modal.open,
+      .case-dialog {
+        animation: none;
+      }
     }
     .case-modal-img-wrap {
       width: 100%;

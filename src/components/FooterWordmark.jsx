@@ -22,6 +22,7 @@ export default function FooterWordmark() {
     let mx = targetX;
     let my = targetY;
     let isHovered = false;
+    let revealRadius = prefersReducedMotion ? 190 : 0;
 
     const updateCoords = (clientX, clientY) => {
       const rect = canvas.getBoundingClientRect();
@@ -80,8 +81,10 @@ export default function FooterWordmark() {
       ctx.lineWidth = 2.5;
       ctx.strokeText("NITHWIN", textX, textY);
 
-      // 2. Clipped spotlight fill following cursor
-      const spotRadius = isHovered ? 230 : 190;
+      // 2. Clipped spotlight fill following cursor (with rising halo expansion on scroll reveal)
+      const targetRadius = isHovered ? 230 : 190;
+      revealRadius += (targetRadius - revealRadius) * 0.08;
+      const spotRadius = revealRadius;
       ctx.save();
       ctx.beginPath();
       ctx.arc(mx, my, spotRadius, 0, Math.PI * 2);

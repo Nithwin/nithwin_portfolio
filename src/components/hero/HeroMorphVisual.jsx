@@ -837,6 +837,27 @@ export default function HeroMorphVisual({ theme = "dark" }) {
     };
     window.addEventListener("resize", handleResize);
 
+    // ── Scroll-driven Z-axis portal dive ──────────────────────────────────────
+    // As user scrolls from hero into About, camera glides from z=6.2 → z=1.8
+    // giving the sensation of flying THROUGH the particle sculpture
+    const CAMERA_FAR = 6.2;
+    const CAMERA_CLOSE = 1.8;
+    let scrollCameraZ = CAMERA_FAR;
+
+    const updateScrollCamera = () => {
+      if (prefersReducedMotion) return;
+      const raw = window.scrollY;
+      // Portal dive happens over first 600px of scroll
+      const diveRange = 600;
+      const p = Math.min(1, Math.max(0, raw / diveRange));
+      // Ease out cubic: starts fast, slows as it nears sculpture
+      const eased = 1 - Math.pow(1 - p, 3);
+      scrollCameraZ = CAMERA_FAR - (CAMERA_FAR - CAMERA_CLOSE) * eased;
+    };
+    window.addEventListener("scroll", updateScrollCamera, { passive: true });
+    updateScrollCamera();
+    // ─────────────────────────────────────────────────────────────────────────
+
     // Animation Render Loop
     let clock = 0;
     let animId;
@@ -963,6 +984,11 @@ export default function HeroMorphVisual({ theme = "dark" }) {
       posAttr.needsUpdate = true;
       if (updateColors) colAttr.needsUpdate = true;
 
+      // Apply smooth scroll-driven camera Z dive (lerp to target for buttery feel)
+      if (!prefersReducedMotion) {
+        camera.position.z += (scrollCameraZ - camera.position.z) * 0.08;
+      }
+
       renderer.render(scene, camera);
     };
 
@@ -1005,6 +1031,7 @@ export default function HeroMorphVisual({ theme = "dark" }) {
     }
 
     return () => {
+      window.removeEventListener("scroll", updateScrollCamera);
       observer.disconnect();
       document.removeEventListener("visibilitychange", resumeLoop);
       if (cycleInterval) clearInterval(cycleInterval);
