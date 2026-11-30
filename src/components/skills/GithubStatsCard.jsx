@@ -121,13 +121,6 @@ export default function GithubStatsCard() {
             <FaExternalLinkAlt className="nn-stat-ext" size={10} />
           </div>
           <div className="nn-stat-lbl">LeetCode Problems Solved</div>
-          {stats.leetcodeBreakdown && (
-            <div className="nn-stat-sub">
-              E:{stats.leetcodeBreakdown.easy ?? "-"} · M:
-              {stats.leetcodeBreakdown.medium ?? "-"} · H:
-              {stats.leetcodeBreakdown.hard ?? "-"}
-            </div>
-          )}
         </a>
 
         <a
@@ -145,11 +138,6 @@ export default function GithubStatsCard() {
             <FaExternalLinkAlt className="nn-stat-ext" size={10} />
           </div>
           <div className="nn-stat-lbl">Public GitHub Repositories</div>
-          {stats.githubFollowers !== null && (
-            <div className="nn-stat-sub">
-              {stats.githubFollowers} FOLLOWERS
-            </div>
-          )}
         </a>
 
         <a
@@ -164,13 +152,11 @@ export default function GithubStatsCard() {
             <FaExternalLinkAlt className="nn-stat-ext" size={10} />
           </div>
           <div className="nn-stat-lbl">IEEE Xplore Research Paper</div>
-          <div className="nn-stat-sub">IEEE CSNT 2026 · CA-YOLOV5</div>
         </a>
 
         <div className="nn-stat-box">
           <div className="nn-stat-val">Go &amp; C++</div>
           <div className="nn-stat-lbl">Primary Systems Stack</div>
-          <div className="nn-stat-sub">LOW-LATENCY &amp; GENAI</div>
         </div>
       </div>
 

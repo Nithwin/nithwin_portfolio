@@ -189,12 +189,12 @@ export default function About() {
               </div>
               <div className="timeline-card">
                 <div className="timeline-meta">
-                  <span className="timeline-year">2025 - PRESENT</span>
-                  <span className="timeline-badge">PRODUCTION &amp; GENAI</span>
+                  <span className="timeline-year">SEPT 2026 - PRESENT</span>
+                  <span className="timeline-badge">WORK EXPERIENCE</span>
                 </div>
-                <h3 className="timeline-title">Full-Stack Systems &amp; AI Tools</h3>
+                <h3 className="timeline-title">Software Engineer (Remote · US)</h3>
                 <p className="timeline-desc">
-                  Architected ShadowCoders collaborative developer platform, developed LLM-powered developer tools like WindMist, and engineered scalable cloud architectures.
+                  Working as a Software Engineer at a US-based remote company, building scalable full-stack web systems, high-performance backend services, and AI-powered workflows.
                 </p>
               </div>
             </div>

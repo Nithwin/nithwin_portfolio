@@ -127,6 +127,7 @@ export default function Preloader({ theme }) {
     const isMobile = window.innerWidth <= 768;
     const stepIncrement = isMobile ? 8 : 5;
     const intervalTime = isMobile ? 25 : 35;
+    let finishTimeoutId = null;
 
     const timer = setInterval(() => {
       progress += Math.floor(Math.random() * stepIncrement) + 3;
@@ -138,7 +139,7 @@ export default function Preloader({ theme }) {
         numEl.textContent = "100%";
         if (barFill) barFill.style.width = "100%";
         spawnBolt();
-        setTimeout(finishPreloader, 180);
+        finishTimeoutId = setTimeout(finishPreloader, 180 + 2000);
       } else {
         numEl.textContent = String(progress).padStart(2, "0") + "%";
         if (barFill) barFill.style.width = progress + "%";
@@ -232,6 +233,7 @@ export default function Preloader({ theme }) {
 
     return () => {
       clearInterval(timer);
+      if (finishTimeoutId) clearTimeout(finishTimeoutId);
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("keydown", onKey);
