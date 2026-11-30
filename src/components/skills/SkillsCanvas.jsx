@@ -27,7 +27,7 @@ const SKILLS = [
   { id: "python", name: "Python", category: "Core AI & Scripting", icon: SiPython, color: "#3776AB", core: true },
   { id: "pytorch", name: "PyTorch", category: "Deep Learning", icon: SiPytorch, color: "#EE4C2C", core: true },
   { id: "genai", name: "GenAI / LLMs", category: "Agentic Workflows", icon: SiOpenai, color: "#10A37F", core: true },
-  { id: "yolo", name: "CA-YOLOv8", category: "Neural Vision (IEEE)", icon: TbEye, color: "#FF6F00", core: true },
+  { id: "yolo", name: "CA-YOLOv5", category: "Neural Vision (IEEE)", icon: TbEye, color: "#FF6F00", core: true },
   { id: "linux", name: "Linux Kernel", category: "OS & Systems", icon: SiLinux, color: "#FCC624", core: true },
   { id: "tcp", name: "TCP/IP Sockets", category: "Network Protocols", icon: TbNetwork, color: "#00D26A", core: true },
   { id: "opencv", name: "OpenCV", category: "Computer Vision", icon: SiOpencv, color: "#5C3EE8", core: true },
@@ -136,11 +136,16 @@ export default function SkillsCanvas({ theme, isMobile }) {
     arena.addEventListener("touchmove", onTouchMove, { passive: true });
     arena.addEventListener("touchend", onMouseLeave, { passive: true });
 
-    let rafId;
-    let time = 0;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    function physicsLoop() {
-      time += 0.008;
+    let rafId = null;
+    let time = 0;
+    let isVisible = true;
+
+    function drawFrame(stepPhysics) {
+      if (stepPhysics) time += 0.008;
       ctx.clearRect(0, 0, arenaW, arenaH);
       const isLight = themeRef.current === "light";
 
@@ -170,29 +175,31 @@ export default function SkillsCanvas({ theme, isMobile }) {
         }
       }
 
-      // 2. Orb-to-orb gentle spacing (prevents clumping, maintains medium separation)
-      for (let i = 0; i < nodes.length; i++) {
-        for (let j = i + 1; j < nodes.length; j++) {
-          const n1 = nodes[i];
-          const n2 = nodes[j];
-          const c1x = n1.x + n1.radius;
-          const c1y = n1.y + n1.radius;
-          const c2x = n2.x + n2.radius;
-          const c2y = n2.y + n2.radius;
-          const dx = c2x - c1x;
-          const dy = c2y - c1y;
-          const dist = Math.hypot(dx, dy);
-          const minDist = n1.radius + n2.radius + 8;
+      if (stepPhysics) {
+        // 2. Orb-to-orb gentle spacing (prevents clumping, maintains medium separation)
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const n1 = nodes[i];
+            const n2 = nodes[j];
+            const c1x = n1.x + n1.radius;
+            const c1y = n1.y + n1.radius;
+            const c2x = n2.x + n2.radius;
+            const c2y = n2.y + n2.radius;
+            const dx = c2x - c1x;
+            const dy = c2y - c1y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = n1.radius + n2.radius + 8;
 
-          if (dist < minDist && dist > 0.05) {
-            const overlap = (minDist - dist) / minDist;
-            const repForce = overlap * 0.18;
-            const nx = dx / dist;
-            const ny = dy / dist;
-            n1.vx -= nx * repForce;
-            n1.vy -= ny * repForce;
-            n2.vx += nx * repForce;
-            n2.vy += ny * repForce;
+            if (dist < minDist && dist > 0.05) {
+              const overlap = (minDist - dist) / minDist;
+              const repForce = overlap * 0.18;
+              const nx = dx / dist;
+              const ny = dy / dist;
+              n1.vx -= nx * repForce;
+              n1.vy -= ny * repForce;
+              n2.vx += nx * repForce;
+              n2.vy += ny * repForce;
+            }
           }
         }
       }
@@ -203,53 +210,55 @@ export default function SkillsCanvas({ theme, isMobile }) {
       for (let i = 0; i < nodes.length; i++) {
         const node = nodes[i];
 
-        if (mx > -100 && my > -100) {
-          const cx = node.x + node.radius;
-          const cy = node.y + node.radius;
-          const dx = cx - mx;
-          const dy = cy - my;
-          const dist = Math.hypot(dx, dy);
+        if (stepPhysics) {
+          if (mx > -100 && my > -100) {
+            const cx = node.x + node.radius;
+            const cy = node.y + node.radius;
+            const dx = cx - mx;
+            const dy = cy - my;
+            const dist = Math.hypot(dx, dy);
 
-          if (dist < repelDist && dist > 0.1) {
-            const force = (repelDist - dist) / repelDist;
-            node.vx += (dx / dist) * force * 0.75;
-            node.vy += (dy / dist) * force * 0.75;
+            if (dist < repelDist && dist > 0.1) {
+              const force = (repelDist - dist) / repelDist;
+              node.vx += (dx / dist) * force * 0.75;
+              node.vy += (dy / dist) * force * 0.75;
+            }
           }
-        }
 
-        // Gentle harmonic wander at medium speed
-        const wanderX = Math.sin(time * 0.5 + node.phase) * 0.05;
-        const wanderY = Math.cos(time * 0.55 + node.phase * 1.2) * 0.05;
+          // Gentle harmonic wander at medium speed
+          const wanderX = Math.sin(time * 0.5 + node.phase) * 0.05;
+          const wanderY = Math.cos(time * 0.55 + node.phase * 1.2) * 0.05;
 
-        node.vx = node.vx * 0.95 + wanderX;
-        node.vy = node.vy * 0.95 + wanderY;
+          node.vx = node.vx * 0.95 + wanderX;
+          node.vy = node.vy * 0.95 + wanderY;
 
-        // Controlled speed cap (medium floating tempo)
-        const currentSpeed = Math.hypot(node.vx, node.vy);
-        const maxSpeed = 0.85;
-        if (currentSpeed > maxSpeed) {
-          node.vx = (node.vx / currentSpeed) * maxSpeed;
-          node.vy = (node.vy / currentSpeed) * maxSpeed;
-        }
+          // Controlled speed cap (medium floating tempo)
+          const currentSpeed = Math.hypot(node.vx, node.vy);
+          const maxSpeed = 0.85;
+          if (currentSpeed > maxSpeed) {
+            node.vx = (node.vx / currentSpeed) * maxSpeed;
+            node.vy = (node.vy / currentSpeed) * maxSpeed;
+          }
 
-        node.x += node.vx;
-        node.y += node.vy;
+          node.x += node.vx;
+          node.y += node.vy;
 
-        // Soft wall bounds with gentle damping
-        if (node.x < 8) {
-          node.x = 8;
-          node.vx = Math.abs(node.vx) * 0.4;
-        } else if (node.x > arenaW - node.size - 8) {
-          node.x = arenaW - node.size - 8;
-          node.vx = -Math.abs(node.vx) * 0.4;
-        }
+          // Soft wall bounds with gentle damping
+          if (node.x < 8) {
+            node.x = 8;
+            node.vx = Math.abs(node.vx) * 0.4;
+          } else if (node.x > arenaW - node.size - 8) {
+            node.x = arenaW - node.size - 8;
+            node.vx = -Math.abs(node.vx) * 0.4;
+          }
 
-        if (node.y < 8) {
-          node.y = 8;
-          node.vy = Math.abs(node.vy) * 0.4;
-        } else if (node.y > arenaH - node.size - 8) {
-          node.y = arenaH - node.size - 8;
-          node.vy = -Math.abs(node.vy) * 0.4;
+          if (node.y < 8) {
+            node.y = 8;
+            node.vy = Math.abs(node.vy) * 0.4;
+          } else if (node.y > arenaH - node.size - 8) {
+            node.y = arenaH - node.size - 8;
+            node.vy = -Math.abs(node.vy) * 0.4;
+          }
         }
 
         // Direct hardware-accelerated transform update
@@ -258,14 +267,43 @@ export default function SkillsCanvas({ theme, isMobile }) {
           el.style.transform = `translate3d(${node.x}px, ${node.y}px, 0)`;
         }
       }
+    }
 
+    function physicsLoop() {
+      if (!isVisible || document.hidden) {
+        rafId = null;
+        return;
+      }
+      drawFrame(true);
       rafId = requestAnimationFrame(physicsLoop);
     }
 
-    rafId = requestAnimationFrame(physicsLoop);
+    const resumeLoop = () => {
+      if (!prefersReducedMotion && isVisible && !document.hidden && !rafId) {
+        rafId = requestAnimationFrame(physicsLoop);
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+        resumeLoop();
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(arena);
+    document.addEventListener("visibilitychange", resumeLoop);
+
+    if (prefersReducedMotion) {
+      drawFrame(false);
+    } else {
+      rafId = requestAnimationFrame(physicsLoop);
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", resumeLoop);
       window.removeEventListener("resize", resizeArena);
       arena.removeEventListener("mousemove", onMouseMove);
       arena.removeEventListener("mouseleave", onMouseLeave);

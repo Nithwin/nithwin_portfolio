@@ -78,7 +78,10 @@ export default function Preloader({ theme }) {
     }
     spawnBolt();
 
-    // Check if running under automated testing / Lighthouse / Headless or bot
+    // Check if running under automated testing / Lighthouse / Headless or reduced motion
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const isBot =
       typeof navigator !== "undefined" &&
       /HeadlessChrome|Lighthouse|PageSpeed|Googlebot|insights/i.test(
@@ -96,7 +99,7 @@ export default function Preloader({ theme }) {
       }, 350);
     }
 
-    if (isBot) {
+    if (isBot || prefersReducedMotion) {
       pre.style.display = "none";
       pre.classList.add("done");
       return () => {

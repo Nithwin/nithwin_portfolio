@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
+import React from "react";
+import { useSlider } from "../hooks/useSlider";
 
 export default function Certifications({
   certsList,
@@ -7,68 +8,23 @@ export default function Certifications({
   isCertsExpanded,
   setIsCertsExpanded,
 }) {
-  const viewportRef = useRef(null);
-  const [viewportWidth, setViewportWidth] = useState(0);
-
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth <= 768 : false
-  );
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768);
-      if (viewportRef.current) {
-        setViewportWidth(viewportRef.current.clientWidth);
-      }
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  const gap = isMobile ? 20 : 32;
-  const w =
-    viewportWidth ||
-    (typeof window !== "undefined"
-      ? Math.min(window.innerWidth - (isMobile ? 36 : 72), 1200)
-      : 600);
-  const cardWidth = isMobile ? w : (w - gap) / 2;
-
-  const maxIndex = isMobile
-    ? Math.max(0, certsList.length - 1)
-    : Math.max(0, certsList.length - 2);
-
-  const safeIndex = Math.min(Math.max(0, certSliderIndex), maxIndex);
-  const shiftX = isCertsExpanded ? 0 : safeIndex * (cardWidth + gap);
-
-  const handlePrev = () => {
-    setIsCertsExpanded(false);
-    setCertSliderIndex((prev) => (prev <= 0 ? maxIndex : prev - 1));
-  };
-
-  const handleNext = () => {
-    setIsCertsExpanded(false);
-    setCertSliderIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
-  };
-
-  // Touch swipe support (only horizontal swipes)
-  const touchStartX = useRef(0);
-  const touchStartY = useRef(0);
-  const handleTouchStart = (e) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-  };
-  const handleTouchEnd = (e) => {
-    const diffX = touchStartX.current - e.changedTouches[0].clientX;
-    const diffY = touchStartY.current - e.changedTouches[0].clientY;
-    if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
-      if (diffX > 0) {
-        handleNext();
-      } else if (diffX < 0) {
-        handlePrev();
-      }
-    }
-  };
+  const {
+    viewportRef,
+    gap,
+    cardWidth,
+    shiftX,
+    handlePrev,
+    handleNext,
+    handleTouchStart,
+    handleTouchEnd,
+    formatCounter,
+  } = useSlider({
+    itemCount: certsList.length,
+    sliderIndex: certSliderIndex,
+    setSliderIndex: setCertSliderIndex,
+    isExpanded: isCertsExpanded,
+    setIsExpanded: setIsCertsExpanded,
+  });
 
   return (
     <section className="section-block" id="certs">
@@ -87,14 +43,7 @@ export default function Certifications({
               marginRight: "8px",
             }}
           >
-            {isCertsExpanded
-              ? `SHOWING ALL 0${certsList.length} CERTIFICATIONS`
-              : isMobile
-              ? `SHOWING 0${safeIndex + 1} OF 0${certsList.length}`
-              : `SHOWING 0${safeIndex + 1}–0${Math.min(
-                  certsList.length,
-                  safeIndex + 2
-                )} OF 0${certsList.length}`}
+            {formatCounter("CERTIFICATIONS")}
           </span>
           <button
             className="arrow-btn"

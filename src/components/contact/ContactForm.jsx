@@ -1,6 +1,18 @@
 import React, { useState } from "react";
 import { FaPaperPlane, FaCheck } from "react-icons/fa";
-import emailjs from "@emailjs/browser";
+
+const RECIPIENT_EMAIL = "vmnithwin@gmail.com";
+
+function buildEmailLinks({ name, email, message }) {
+  const subject = encodeURIComponent(`Portfolio Inquiry from ${name}`);
+  const body = encodeURIComponent(
+    `Hi Nithwin,\n\nName: ${name}\nEmail: ${email}\n\nMessage:\n${message}\n`
+  );
+  return {
+    gmailUrl: `https://mail.google.com/mail/?view=cm&fs=1&to=${RECIPIENT_EMAIL}&su=${subject}&body=${body}`,
+    mailtoUrl: `mailto:${RECIPIENT_EMAIL}?subject=${subject}&body=${body}`,
+  };
+}
 
 export default function ContactForm() {
   const [contactForm, setContactForm] = useState({
@@ -9,53 +21,26 @@ export default function ContactForm() {
     message: "",
   });
   const [contactStatus, setContactStatus] = useState("idle");
+  const [lastLinks, setLastLinks] = useState(null);
 
-  const handleContactSubmit = async (e) => {
+  const handleContactSubmit = (e) => {
     e.preventDefault();
-    setContactStatus("sending");
+    const links = buildEmailLinks(contactForm);
+    setLastLinks(links);
 
-    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
-    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
-    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
-
-    if (serviceId && templateId && publicKey) {
-      try {
-        await emailjs.send(
-          serviceId,
-          templateId,
-          {
-            from_name: contactForm.name,
-            from_email: contactForm.email,
-            message: contactForm.message,
-          },
-          publicKey
-        );
-        setContactStatus("success");
-        setContactForm({
-          name: "",
-          email: "",
-          message: "",
-        });
-        setTimeout(() => setContactStatus("idle"), 5000);
-        return;
-      } catch (err) {
-        console.warn("EmailJS send failed, opening mailto fallback:", err);
-      }
+    // Open Gmail compose synchronously on user submit so popup blockers allow it
+    const opened = window.open(links.gmailUrl, "_blank", "noopener,noreferrer");
+    if (!opened) {
+      window.location.href = links.mailtoUrl;
     }
 
-    // Graceful native mailto fallback
-    const subject = encodeURIComponent(`Message from ${contactForm.name}`);
-    const body = encodeURIComponent(
-      `Hi Nithwin,\n\nName: ${contactForm.name}\nEmail: ${contactForm.email}\n\nMessage:\n${contactForm.message}\n`
-    );
-    window.location.href = `mailto:vmnithwin@gmail.com?subject=${subject}&body=${body}`;
     setContactStatus("success");
     setContactForm({
       name: "",
       email: "",
       message: "",
     });
-    setTimeout(() => setContactStatus("idle"), 5000);
+    setTimeout(() => setContactStatus("idle"), 8000);
   };
 
   return (
@@ -138,17 +123,41 @@ export default function ContactForm() {
       </div>
 
       {contactStatus === "success" && (
-        <p
+        <div
           style={{
             fontFamily: "var(--font-mono)",
             fontSize: "12px",
             color: "var(--accent)",
             marginTop: "12px",
             textAlign: "center",
+            display: "flex",
+            flexDirection: "column",
+            gap: "6px",
+            alignItems: "center",
           }}
         >
-          ✓ Thanks for reaching out! I typically reply within 24 hours.
-        </p>
+          <span>✓ Opening Gmail compose with your message ready to send.</span>
+          {lastLinks && (
+            <span style={{ color: "var(--fg-muted)", fontSize: "11px" }}>
+              Didn&apos;t open?{" "}
+              <a
+                href={lastLinks.gmailUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: "var(--accent)", textDecoration: "underline" }}
+              >
+                Open Gmail ↗
+              </a>{" "}
+              or{" "}
+              <a
+                href={lastLinks.mailtoUrl}
+                style={{ color: "var(--accent)", textDecoration: "underline" }}
+              >
+                Default Mail App ↗
+              </a>
+            </span>
+          )}
+        </div>
       )}
     </form>
   );

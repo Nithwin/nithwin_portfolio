@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from "react";
-import { useTheme } from "../context/ThemeContext";
+import { useTheme } from "../hooks/useTheme";
 
 export default function FooterWordmark() {
   const { isDark } = useTheme() || { isDark: true };
@@ -11,7 +11,12 @@ export default function FooterWordmark() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let animId;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let animId = null;
+    let isVisible = true;
     let targetX = canvas.width * 0.5;
     let targetY = canvas.height * 0.54;
     let mx = targetX;
@@ -95,14 +100,43 @@ export default function FooterWordmark() {
         ctx.stroke();
         ctx.restore();
       }
-
-      animId = requestAnimationFrame(renderFooterWordmark);
     };
 
-    animId = requestAnimationFrame(renderFooterWordmark);
+    const tick = () => {
+      if (!isVisible || document.hidden) {
+        animId = null;
+        return;
+      }
+      renderFooterWordmark();
+      animId = requestAnimationFrame(tick);
+    };
+
+    const resumeLoop = () => {
+      if (!prefersReducedMotion && isVisible && !document.hidden && !animId) {
+        animId = requestAnimationFrame(tick);
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+        resumeLoop();
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(canvas);
+    document.addEventListener("visibilitychange", resumeLoop);
+
+    if (prefersReducedMotion) {
+      renderFooterWordmark();
+    } else {
+      animId = requestAnimationFrame(tick);
+    }
 
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId) cancelAnimationFrame(animId);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", resumeLoop);
       canvas.removeEventListener("mousemove", handleMouseMove);
       canvas.removeEventListener("mouseenter", handleMouseEnter);
       canvas.removeEventListener("mouseleave", handleMouseLeave);

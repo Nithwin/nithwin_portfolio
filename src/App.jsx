@@ -1,7 +1,8 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import "./styles/globals.css";
 import { PROJECTS } from "./data/projectsData";
 import { CERTIFICATIONS } from "./data/certsData";
+import { useTheme } from "./hooks/useTheme";
 
 import Preloader from "./components/Preloader";
 import Header from "./components/Header";
@@ -15,23 +16,7 @@ import Footer from "./components/Footer";
 import ProjectModal from "./components/ProjectModal";
 
 export default function App() {
-  const getInitialTheme = () => {
-    try {
-      const saved =
-        localStorage.getItem("portfolio-theme") ||
-        localStorage.getItem("nithwin_theme");
-      if (saved === "light" || saved === "dark") return saved;
-      if (
-        window.matchMedia &&
-        window.matchMedia("(prefers-color-scheme: light)").matches
-      ) {
-        return "light";
-      }
-    } catch (e) {}
-    return "dark";
-  };
-
-  const [theme, setTheme] = useState(getInitialTheme);
+  const { theme, toggleTheme } = useTheme();
   const [sliderIndex, setSliderIndex] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
   const [activeModalProject, setActiveModalProject] = useState(null);
@@ -41,9 +26,6 @@ export default function App() {
   const [certsList, setCertsList] = useState(CERTIFICATIONS);
   const [certSliderIndex, setCertSliderIndex] = useState(0);
   const [isCertsExpanded, setIsCertsExpanded] = useState(false);
-
-  const themeRef = useRef(getInitialTheme());
-  themeRef.current = theme;
 
   // Idle-fetch original project documents and images from Firestore database (non-blocking)
   useEffect(() => {
@@ -134,7 +116,7 @@ export default function App() {
             });
           });
         }
-      } catch (err) {
+      } catch {
         // Offline or fallback to local data
       }
     }
@@ -155,72 +137,6 @@ export default function App() {
       };
     }
   }, []);
-
-  // Sync initial theme with DOM & localStorage
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    try {
-      localStorage.setItem("portfolio-theme", theme);
-      localStorage.setItem("nithwin_theme", theme);
-    } catch (e) {}
-  }, [theme]);
-
-  // Toggle Dark / Light Theme with Radial Circular Wipe Transition
-  const handleToggleTheme = (e) => {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-
-    const updateDOM = () => {
-      setTheme(nextTheme);
-      themeRef.current = nextTheme;
-      document.documentElement.setAttribute("data-theme", nextTheme);
-      try {
-        localStorage.setItem("portfolio-theme", nextTheme);
-        localStorage.setItem("nithwin_theme", nextTheme);
-      } catch (e) {}
-    };
-
-    if (
-      !document.startViewTransition ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      updateDOM();
-      return;
-    }
-
-    const btn = document.getElementById("theme-toggle");
-    const rect = btn?.getBoundingClientRect();
-    const x = e?.clientX ?? (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
-    const y = e?.clientY ?? (rect ? rect.top + rect.height / 2 : window.innerHeight / 2);
-
-    const endRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
-
-    const transition = document.startViewTransition(() => {
-      updateDOM();
-    });
-
-    transition.ready
-      .then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${endRadius}px at ${x}px ${y}px)`,
-            ],
-          },
-          {
-            duration: 650,
-            easing: "cubic-bezier(0.2, 0, 0, 1)",
-            pseudoElement: "::view-transition-new(root)",
-          }
-        );
-      })
-      .catch(() => {
-        updateDOM();
-      });
-  };
 
   // Active section scroll spy
   useEffect(() => {
@@ -278,7 +194,7 @@ export default function App() {
         activeNav={activeNav}
         scrollToSection={scrollToSection}
         theme={theme}
-        onToggleTheme={handleToggleTheme}
+        onToggleTheme={toggleTheme}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
       />

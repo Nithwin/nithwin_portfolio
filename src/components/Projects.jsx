@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { PROJECTS } from "../data/projectsData";
+import { useSlider } from "../hooks/useSlider";
 
 export default function Projects({
   projectsList,
@@ -13,29 +14,34 @@ export default function Projects({
   const themeRef = useRef(theme);
   themeRef.current = theme;
 
-  const viewportRef = useRef(null);
-  const [viewportWidth, setViewportWidth] = useState(0);
+  const {
+    viewportRef,
+    isMobile,
+    gap,
+    cardWidth,
+    shiftX,
+    handlePrev,
+    handleNext,
+    handleTouchStart,
+    handleTouchEnd,
+    formatCounter,
+  } = useSlider({
+    itemCount: projectsList.length,
+    sliderIndex,
+    setSliderIndex,
+    isExpanded,
+    setIsExpanded,
+  });
 
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth <= 768 : false
-  );
-
+  // Procedural geometric canvases for project cards (with reduced-motion + offscreen pause)
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768);
-      if (viewportRef.current) {
-        setViewportWidth(viewportRef.current.clientWidth);
-      }
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Procedural geometric canvases for project cards
-  useEffect(() => {
     const canvases = [];
     const elements = document.querySelectorAll(".project-canvas-item");
+    const listeners = [];
 
     elements.forEach((canvasEl) => {
       const pIdx = parseInt(canvasEl.getAttribute("data-proj-idx"), 10);
@@ -44,21 +50,26 @@ export default function Projects({
 
       const card = canvasEl.closest(".work-card");
       if (card) {
-        card.addEventListener("mousemove", (ev) => {
+        const onMove = (ev) => {
           const r = canvasEl.getBoundingClientRect();
           st.mx = (ev.clientX - r.left) / r.width;
           st.my = (ev.clientY - r.top) / r.height;
           st.te = 1.0;
-        });
-        card.addEventListener("mouseleave", () => {
+        };
+        const onLeave = () => {
           st.te = 0.3;
-        });
+        };
+        card.addEventListener("mousemove", onMove);
+        card.addEventListener("mouseleave", onLeave);
+        listeners.push({ card, onMove, onLeave });
       }
       canvases.push({ c: canvasEl, p, st });
     });
 
-    let rafId;
-    function renderCardCanvases() {
+    let rafId = null;
+    let isSectionVisible = true;
+
+    function drawFrame(animate) {
       const isL = themeRef.current === "light";
       const bg = isL ? "#F2ECE0" : "#0B0B0F";
       const fg = isL ? "#131316" : "#F4F3EF";
@@ -66,8 +77,10 @@ export default function Projects({
 
       for (const { c, p, st } of canvases) {
         if (!c) continue;
-        st.t += 0.04;
-        st.e += (st.te - st.e) * 0.12;
+        if (animate) {
+          st.t += 0.04;
+          st.e += (st.te - st.e) * 0.12;
+        }
         const ctx = c.getContext("2d");
         if (!ctx) continue;
         const W = c.width,
@@ -121,56 +134,43 @@ export default function Projects({
         }
         ctx.restore();
       }
-      rafId = requestAnimationFrame(renderCardCanvases);
     }
-    rafId = requestAnimationFrame(renderCardCanvases);
 
-    return () => cancelAnimationFrame(rafId);
-  }, [sliderIndex, isExpanded, projectsList, isMobile]);
-
-  const gap = isMobile ? 20 : 32;
-  const w =
-    viewportWidth ||
-    (typeof window !== "undefined"
-      ? Math.min(window.innerWidth - (isMobile ? 36 : 72), 1200)
-      : 600);
-  const cardWidth = isMobile ? w : (w - gap) / 2;
-
-  const maxIndex = isMobile
-    ? Math.max(0, projectsList.length - 1)
-    : Math.max(0, projectsList.length - 2);
-
-  const safeIndex = Math.min(Math.max(0, sliderIndex), maxIndex);
-  const shiftX = isExpanded ? 0 : safeIndex * (cardWidth + gap);
-
-  const handlePrev = () => {
-    setIsExpanded(false);
-    setSliderIndex((prev) => (prev <= 0 ? maxIndex : prev - 1));
-  };
-
-  const handleNext = () => {
-    setIsExpanded(false);
-    setSliderIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
-  };
-
-  // Touch swipe support (only horizontal swipes)
-  const touchStartX = useRef(0);
-  const touchStartY = useRef(0);
-  const handleTouchStart = (e) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-  };
-  const handleTouchEnd = (e) => {
-    const diffX = touchStartX.current - e.changedTouches[0].clientX;
-    const diffY = touchStartY.current - e.changedTouches[0].clientY;
-    if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
-      if (diffX > 0) {
-        handleNext();
-      } else if (diffX < 0) {
-        handlePrev();
+    function renderLoop() {
+      if (isSectionVisible && !document.hidden) {
+        drawFrame(true);
       }
+      rafId = requestAnimationFrame(renderLoop);
     }
-  };
+
+    const observer = viewportRef.current
+      ? new IntersectionObserver(
+          (entries) => {
+            isSectionVisible = entries.some((e) => e.isIntersecting);
+          },
+          { threshold: 0.05 }
+        )
+      : null;
+
+    if (observer && viewportRef.current) {
+      observer.observe(viewportRef.current);
+    }
+
+    if (prefersReducedMotion) {
+      drawFrame(false);
+    } else {
+      rafId = requestAnimationFrame(renderLoop);
+    }
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (observer) observer.disconnect();
+      listeners.forEach(({ card, onMove, onLeave }) => {
+        card.removeEventListener("mousemove", onMove);
+        card.removeEventListener("mouseleave", onLeave);
+      });
+    };
+  }, [sliderIndex, isExpanded, projectsList, isMobile, theme, viewportRef]);
 
   return (
     <section className="section-block" id="work">
@@ -190,14 +190,7 @@ export default function Projects({
             }}
             id="slider-counter"
           >
-            {isExpanded
-              ? `SHOWING ALL 0${projectsList.length} PROJECTS`
-              : isMobile
-              ? `SHOWING 0${safeIndex + 1} OF 0${projectsList.length}`
-              : `SHOWING 0${safeIndex + 1}–0${Math.min(
-                  projectsList.length,
-                  safeIndex + 2
-                )} OF 0${projectsList.length}`}
+            {formatCounter("PROJECTS")}
           </span>
           <button
             className="arrow-btn"

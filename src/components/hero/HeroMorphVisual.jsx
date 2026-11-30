@@ -678,6 +678,21 @@ export default function HeroMorphVisual({ theme = "dark" }) {
     const container = containerRef.current;
     if (!container) return;
 
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance",
+      });
+    } catch {
+      return;
+    }
+
     // Three.js Scene, Camera, Renderer
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
@@ -689,11 +704,6 @@ export default function HeroMorphVisual({ theme = "dark" }) {
     // Camera positioned at 6.2 for a harmonious, properly sized view
     camera.position.z = 6.2;
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: "high-performance",
-    });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
     container.appendChild(renderer.domElement);
@@ -754,12 +764,14 @@ export default function HeroMorphVisual({ theme = "dark" }) {
       deep: new THREE.Color(0x9333ea),      // Rich vivid fuchsia/purple
     };
 
-    // Auto-cycle shapes infinitely every 4.4 seconds
+    // Auto-cycle shapes infinitely every 4.4 seconds (disabled for reduced motion)
     let shapeIndex = 0;
-    const cycleInterval = setInterval(() => {
-      shapeIndex = (shapeIndex + 1) % shapeList.length;
-      stateRef.current.currentShapeIndex = shapeIndex;
-    }, 4400);
+    const cycleInterval = prefersReducedMotion
+      ? null
+      : setInterval(() => {
+          shapeIndex = (shapeIndex + 1) % shapeList.length;
+          stateRef.current.currentShapeIndex = shapeIndex;
+        }, 4400);
 
     // Mouse Interaction (Hover Scatter + Horizontal Left/Right Drag Only)
     const onMouseMove = (e) => {
@@ -830,18 +842,23 @@ export default function HeroMorphVisual({ theme = "dark" }) {
     let animId;
     const tempColor = new THREE.Color();
 
-    const animate = () => {
-      clock += 0.02;
+    let isVisible = true;
+    let frameCounter = 0;
+
+    const renderFrame = (stepAnimation) => {
+      if (stepAnimation) clock += 0.02;
       const st = stateRef.current;
       const isLight = themeRef.current === "light";
       const palette = isLight ? lightPalette : darkPalette;
 
       // Gentle front-facing turntable sway (±25 degrees) so objects always face the screen
-      if (!st.isDragging) {
-        st.targetRotY = Math.sin(clock * 0.45) * 0.42;
-        st.rotY += (st.targetRotY - st.rotY) * 0.06;
-      } else {
-        st.rotY += (st.targetRotY - st.rotY) * 0.18;
+      if (stepAnimation) {
+        if (!st.isDragging) {
+          st.targetRotY = Math.sin(clock * 0.45) * 0.42;
+          st.rotY += (st.targetRotY - st.rotY) * 0.06;
+        } else {
+          st.rotY += (st.targetRotY - st.rotY) * 0.18;
+        }
       }
 
       // Pitch is locked to FIXED_PITCH — CANNOT rotate up or down!
@@ -877,7 +894,8 @@ export default function HeroMorphVisual({ theme = "dark" }) {
         -st.mouseScreenX * Math.sin(invRotY) + st.mouseScreenY * Math.sin(invRotX) * Math.cos(invRotY);
 
       frameCounter++;
-      const updateColors = frameCounter % (isMobileDevice ? 4 : 2) === 0 || st.isHovering;
+      const updateColors =
+        !stepAnimation || frameCounter % (isMobileDevice ? 4 : 2) === 0 || st.isHovering;
 
       for (let i = 0; i < NUM_PARTICLES; i++) {
         const i3 = i * 3;
@@ -885,29 +903,31 @@ export default function HeroMorphVisual({ theme = "dark" }) {
         const ty = targetShape[i3 + 1];
         const tz = targetShape[i3 + 2];
 
-        // 1. Smoothly morph to target position
-        pos[i3] += (tx - pos[i3]) * morphSpeed;
-        pos[i3 + 1] += (ty - pos[i3 + 1]) * morphSpeed;
-        pos[i3 + 2] += (tz - pos[i3 + 2]) * morphSpeed;
+        if (stepAnimation) {
+          // 1. Smoothly morph to target position
+          pos[i3] += (tx - pos[i3]) * morphSpeed;
+          pos[i3 + 1] += (ty - pos[i3 + 1]) * morphSpeed;
+          pos[i3 + 2] += (tz - pos[i3 + 2]) * morphSpeed;
 
-        // 2. Micro ambient drift/sparkle
-        const drift = Math.sin(clock * 1.5 + i * 0.2) * 0.0035;
-        pos[i3] += drift;
-        pos[i3 + 1] += drift;
+          // 2. Micro ambient drift/sparkle
+          const drift = Math.sin(clock * 1.5 + i * 0.2) * 0.0035;
+          pos[i3] += drift;
+          pos[i3 + 1] += drift;
 
-        // 3. Dynamic Cursor Touch Scatter Physics
-        if (st.isHovering) {
-          const dx = pos[i3] - localMouseX;
-          const dy = pos[i3 + 1] - localMouseY;
-          const dz = pos[i3 + 2] - localMouseZ;
-          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          // 3. Dynamic Cursor Touch Scatter Physics
+          if (st.isHovering) {
+            const dx = pos[i3] - localMouseX;
+            const dy = pos[i3 + 1] - localMouseY;
+            const dz = pos[i3 + 2] - localMouseZ;
+            const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-          if (dist < scatterRadius && dist > 0.001) {
-            // Push particles away with quadratic falloff
-            const power = (1 - dist / scatterRadius) * scatterForce;
-            pos[i3] += (dx / dist) * power * 0.18;
-            pos[i3 + 1] += (dy / dist) * power * 0.18;
-            pos[i3 + 2] += (dz / dist) * power * 0.18;
+            if (dist < scatterRadius && dist > 0.001) {
+              // Push particles away with quadratic falloff
+              const power = (1 - dist / scatterRadius) * scatterForce;
+              pos[i3] += (dx / dist) * power * 0.18;
+              pos[i3 + 1] += (dy / dist) * power * 0.18;
+              pos[i3 + 2] += (dz / dist) * power * 0.18;
+            }
           }
         }
 
@@ -944,6 +964,15 @@ export default function HeroMorphVisual({ theme = "dark" }) {
       if (updateColors) colAttr.needsUpdate = true;
 
       renderer.render(scene, camera);
+    };
+
+    const animate = () => {
+      if (!isVisible || document.hidden) {
+        animId = null;
+        return;
+      }
+
+      renderFrame(true);
 
       if (isBot && clock > 0.15) {
         animId = null;
@@ -953,26 +982,33 @@ export default function HeroMorphVisual({ theme = "dark" }) {
       animId = requestAnimationFrame(animate);
     };
 
-    let isVisible = true;
+    const resumeLoop = () => {
+      if (!prefersReducedMotion && isVisible && !document.hidden && !animId) {
+        animId = requestAnimationFrame(animate);
+      }
+    };
+
     const observer = new IntersectionObserver(
       ([entry]) => {
-        const wasVisible = isVisible;
         isVisible = entry.isIntersecting;
-        if (!wasVisible && isVisible && !animId) {
-          animId = requestAnimationFrame(animate);
-        }
+        resumeLoop();
       },
       { threshold: 0.05 }
     );
     observer.observe(container);
+    document.addEventListener("visibilitychange", resumeLoop);
 
-    let frameCounter = 0;
-    animId = requestAnimationFrame(animate);
+    if (prefersReducedMotion) {
+      renderFrame(false);
+    } else {
+      animId = requestAnimationFrame(animate);
+    }
 
     return () => {
       observer.disconnect();
-      clearInterval(cycleInterval);
-      cancelAnimationFrame(animId);
+      document.removeEventListener("visibilitychange", resumeLoop);
+      if (cycleInterval) clearInterval(cycleInterval);
+      if (animId) cancelAnimationFrame(animId);
       window.removeEventListener("resize", handleResize);
       container.removeEventListener("mousemove", onMouseMove);
       container.removeEventListener("mouseenter", onMouseEnter);

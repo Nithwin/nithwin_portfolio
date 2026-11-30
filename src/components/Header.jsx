@@ -56,8 +56,8 @@ export default function Header({
           <a
             href="#top"
             className="lightning-brand-pill"
-            aria-label="Nithwin (Nithwin V M) — Portfolio"
-            title="Nithwin — Full Stack & AI Systems Engineer"
+            aria-label="Nithwin (Nithwin V M) | Portfolio"
+            title="Nithwin | Full Stack & AI Systems Engineer"
             onClick={(e) => {
               e.preventDefault();
               scrollToSection("top");

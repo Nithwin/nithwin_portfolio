@@ -155,7 +155,7 @@ export default function About() {
               </div>
               <div className="timeline-card">
                 <div className="timeline-meta">
-                  <span className="timeline-year">2022 — 2026</span>
+                  <span className="timeline-year">2022 - 2026</span>
                   <span className="timeline-badge">EDUCATION</span>
                 </div>
                 <h3 className="timeline-title">Nandha Engineering College</h3>
@@ -177,7 +177,7 @@ export default function About() {
                 </div>
                 <h3 className="timeline-title">IEEE Xplore Research Publication</h3>
                 <p className="timeline-desc">
-                  Published research on Coordinate Attention enhancements for YOLOv8 (CA-YOLOv8) for real-time smart ID card detection, achieving 0.58 EER across 800 cards.
+                  Published &ldquo;Smart ID Card Detection and Authentication Using Deep Learning and Computer Vision&rdquo; in IEEE CSNT 2026, enhancing YOLOv5 with Coordinate Attention (CA-YOLOv5) for real-time smart ID card detection across 800+ cards (0.58 EER).
                 </p>
               </div>
             </div>
@@ -189,7 +189,7 @@ export default function About() {
               </div>
               <div className="timeline-card">
                 <div className="timeline-meta">
-                  <span className="timeline-year">2025 — PRESENT</span>
+                  <span className="timeline-year">2025 - PRESENT</span>
                   <span className="timeline-badge">PRODUCTION &amp; GENAI</span>
                 </div>
                 <h3 className="timeline-title">Full-Stack Systems &amp; AI Tools</h3>

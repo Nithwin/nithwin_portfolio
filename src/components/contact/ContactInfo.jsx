@@ -43,13 +43,25 @@ export default function ContactInfo() {
           </button>
 
           <a
-            href="mailto:vmnithwin@gmail.com"
+            href="https://mail.google.com/mail/?view=cm&fs=1&to=vmnithwin@gmail.com"
+            target="_blank"
+            rel="noopener noreferrer"
             className="btn-primary"
-            data-cursor="EMAIL"
+            data-cursor="GMAIL"
             style={{ padding: "8px 18px", fontSize: "12px" }}
           >
             <FaEnvelope size={11} />
             <span>SEND EMAIL ↗</span>
+          </a>
+
+          <a
+            href="mailto:vmnithwin@gmail.com"
+            className="pill-btn"
+            data-cursor="MAIL APP"
+            title="Open in default mail app"
+            style={{ padding: "8px 14px", fontSize: "11px" }}
+          >
+            <span>MAIL APP ↗</span>
           </a>
         </div>
       </div>

@@ -60,7 +60,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                CA-YOLOv8 (IEEE Xplore) ↗
+                CA-YOLOv5 (IEEE Xplore) ↗
               </a>
               <a
                 href="https://github.com/Nithwin/ShadowCoders"
